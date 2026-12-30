@@ -70,6 +70,7 @@ public class MediaServiceData {
     private boolean mIsSabrLiveEnabled;
     private String mKeptAuthHeader;
     private String mKeptTvPoToken;
+    private String mPersistedTokens;
 
     private static class MediaServiceCache extends SharedPreferencesBase {
         private static final String PREF_NAME = MediaServiceCache.class.getSimpleName();
@@ -351,8 +352,12 @@ public class MediaServiceData {
         mFailedAppInfo = Helpers.parseItem(split, 24, AppInfoCached::fromString);
         mIsLegacyUIEnabled = Helpers.parseBoolean(split, 25);
         mIsSabrLiveEnabled = Helpers.parseBoolean(split, 26);
-        mKeptAuthHeader = Helpers.parseStr(split, 27);
-        mKeptTvPoToken = Helpers.parseStr(split, 28);
+        // 27, 28: null, moved to the encrypted storage
+
+        String[] tokens = Helpers.splitData(mGlobalPrefs.getMediaServiceTokens());
+
+        mKeptAuthHeader = Helpers.parseStr(tokens, 0);
+        mKeptTvPoToken = Helpers.parseStr(tokens, 1);
 
         boolean isAppUpdated = mOldAppVersion != null && !Helpers.equals(mOldAppVersion, appVersion);
 
@@ -361,6 +366,10 @@ public class MediaServiceData {
         }
 
         mOldAppVersion = appVersion;
+
+        if (Helpers.parseStr(split, 27) != null || Helpers.parseStr(split, 28) != null) {
+            persistNow(); // remove the plain text tokens of a previous version
+        }
     }
 
     private void restoreCachedData() {
@@ -383,7 +392,15 @@ public class MediaServiceData {
                         null, mEnabledFormats, null, null, mPoToken, mAppInfo,
                         null, mClientData, mHiddenContent, mIsMoreSubtitlesUnlocked,
                         null, mVisitorCookie, null, null, mFailedAppInfo, mIsLegacyUIEnabled,
-                        mIsSabrLiveEnabled, mKeptAuthHeader, mKeptTvPoToken));
+                        mIsSabrLiveEnabled, null, null));
+
+        String tokens = Helpers.mergeData(mKeptAuthHeader, mKeptTvPoToken);
+
+        // Don't encrypt the same data each time
+        if (!Helpers.equals(tokens, mPersistedTokens)) {
+            mGlobalPrefs.setMediaServiceTokens(tokens);
+            mPersistedTokens = tokens;
+        }
     }
 
     private void persistCachedDataInt() {

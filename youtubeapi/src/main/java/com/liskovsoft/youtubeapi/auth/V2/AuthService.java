@@ -97,10 +97,7 @@ public class AuthService {
         if (tokenResult != null && tokenResult.getRefreshToken() != null) {
             return tokenResult;
         } else {
-            String msg = String.format("Error. Refresh token is empty!\nDebug data: device code: %s, client id: %s, client secret: %s\nError msg: %s",
-                    deviceCode,
-                    mAppService.getClientId(),
-                    mAppService.getClientSecret(),
+            String msg = String.format("Error. Refresh token is empty!\nError msg: %s",
                     tokenResult != null ? tokenResult.getError() : "");
 
             Log.e(TAG, msg);
